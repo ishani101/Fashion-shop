@@ -16,8 +16,9 @@ import toast from "react-hot-toast";
 
 const SingleProduct = () => {
   
-  const [products, setProducts] = useState<Product[]>([]);
-  const [singleProduct, setSingleProduct] = useState<Product | null>(null);
+  const [products, _setProducts] = useState<Product[]>([]);
+  const [singleProduct, _setSingleProduct] = useState<Product | null>(null);
+
   // defining default values for input fields
   const [size, setSize] = useState<string>("xs");
 

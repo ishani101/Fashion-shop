@@ -6,14 +6,13 @@ import {
   setTotalProducts,
 } from "../features/shop/shopSlice";
 
-/** Minimal Product type — adjust fields to match your backend model */
+/** Product Type */
 type Product = {
   id: string | number;
   title: string;
   price: number;
   category?: string;
   popularity?: number;
-  // add other fields you actually use...
 };
 
 type Props = {
@@ -35,61 +34,58 @@ const ProductGridWrapper: React.FC<Props> = ({
   limit,
   children,
 }) => {
-  // products state + setter (you were calling setProducts in your logic)
+  // State
   const [products, setProducts] = useState<Product[]>([]);
   const dispatch = useAppDispatch();
 
-  // Read totalProducts from redux so comparison works
   const totalProducts = useAppSelector((state: any) => state.shop.totalProducts);
 
-  // fetch & filter products
+  // Fetch + filter products
   const getSearchedProducts = useCallback(
     async (query: string, sort: string, pageNo: number) => {
       try {
-        // fetch products
         const response = await customFetch("/products");
-        // response.data might already be the array; adjust if API differs
         const allProducts: Product[] = response.data ?? [];
 
-        // filter by query
+        // Search filtering
         let searchedProducts = allProducts.filter((product: Product) =>
           product.title.toLowerCase().includes((query || "").toLowerCase())
         );
 
-        // filter by category (if provided)
+        // Category filtering
         if (category) {
           searchedProducts = searchedProducts.filter(
             (product: Product) => product.category === category
           );
         }
 
-        // update totalProducts in redux if changed
+        // Total count update
         if (totalProducts !== searchedProducts.length) {
           dispatch(setTotalProducts(searchedProducts.length));
         }
 
-        // sort
+        // Sorting
         if (sort === "price-asc") {
           searchedProducts = searchedProducts.sort(
-            (a: Product, b: Product) => a.price - b.price
+            (a, b) => a.price - b.price
           );
         } else if (sort === "price-desc") {
           searchedProducts = searchedProducts.sort(
-            (a: Product, b: Product) => b.price - a.price
+            (a, b) => b.price - a.price
           );
         } else if (sort === "popularity") {
           searchedProducts = searchedProducts.sort(
-            (a: Product, b: Product) => (b.popularity ?? 0) - (a.popularity ?? 0)
+            (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)
           );
         }
 
-        // paginate / limit
+        // Pagination / Limit
         if (limit && limit > 0) {
           const sliced = searchedProducts.slice(0, limit);
           setProducts(sliced);
           dispatch(setShowingProducts(sliced.length));
         } else if (pageNo && pageNo > 0) {
-          const perPage = 9; // you used 9 earlier — change if needed
+          const perPage = 9;
           const sliced = searchedProducts.slice(0, pageNo * perPage);
           setProducts(sliced);
           dispatch(setShowingProducts(sliced.length));
@@ -98,33 +94,27 @@ const ProductGridWrapper: React.FC<Props> = ({
           dispatch(setShowingProducts(searchedProducts.length));
         }
       } catch (err) {
-        // handle API error (log or dispatch error state)
-        // keep products as-is or set to empty
         console.error("getSearchedProducts error:", err);
         setProducts([]);
         dispatch(setShowingProducts(0));
       }
     },
-    // dependencies: include things used inside callback
     [category, limit, totalProducts, dispatch]
   );
 
-  // call on mount / when inputs change
+  // Dependency-based auto-refresh
   useEffect(() => {
-    getSearchedProducts(searchQuery || "", sortCriteria || "", page || 1);
-    // `getSearchedProducts` already depends on category/limit/totalProducts/dispatch
+    getSearchedProducts(searchQuery, sortCriteria, page);
   }, [searchQuery, sortCriteria, page, getSearchedProducts]);
 
-  // clone children and pass products prop
+  // Pass products to children
   const childrenWithProps = React.Children.map(children, (child) => {
     if (React.isValidElement(child)) {
-      // Always pass products (even empty array) so child won't break
       return React.cloneElement(child, { products });
     }
     return null;
   });
 
-  // Return a fragment containing the children (could be array or single)
   return <>{childrenWithProps}</>;
 };
 
